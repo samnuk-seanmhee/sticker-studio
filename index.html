@@ -212,6 +212,10 @@
             <input type="radio" name="mode" value="split">
             <span class="mode-copy"><strong>แยกภาพเป็นช่อง</strong><small>แยกภาพชุดสติ๊กเกอร์ออกเป็นรูปย่อย</small></span>
           </label>
+          <label class="mode-option">
+            <input type="radio" name="mode" value="telegram">
+            <span class="mode-copy"><strong>สร้างไฟล์สำหรับ Telegram</strong><small>บันทึกเป็น WEBP ขนาด 512 × 512 ไม่เกิน 512 KB</small></span>
+          </label>
           <label class="grid-control" id="gridControl"><span>จำนวนคอลัมน์ × แถว</span><input id="gridInput" type="text" value="4x4" aria-label="จำนวนคอลัมน์และแถว เช่น 4x4"></label>
           <button class="primary-button" id="processButton" type="button" disabled><span aria-hidden="true">✦</span> สร้างสติ๊กเกอร์</button>
           <p class="hint">รูปจะถูกประมวลผลและบันทึกไว้ในแกลเลอรีด้านล่าง</p>
@@ -514,10 +518,22 @@
         return finalCanvas;
       }
 
-      function canvasToBlob(canvas) {
+      function canvasToBlob(canvas, type = "image/png", quality) {
         return new Promise((resolve, reject) => {
-          canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error("สร้างไฟล์ไม่สำเร็จ")), "image/png");
+          canvas.toBlob(
+            blob => blob ? resolve(blob) : reject(new Error("สร้างไฟล์ไม่สำเร็จ")),
+            type,
+            quality
+          );
         });
+      }
+
+      async function telegramBlob(canvas) {
+        for (let quality = 0.9; quality >= 0.1; quality -= 0.1) {
+          const blob = await canvasToBlob(canvas, "image/webp", quality);
+          if (blob.type === "image/webp" && blob.size <= 512 * 1024) return blob;
+        }
+        throw new Error("บีบอัดไฟล์ WEBP ให้ไม่เกิน 512 KB ไม่สำเร็จ");
       }
 
       function addResult(blob, name) {
@@ -668,11 +684,16 @@
           const source = imageToCanvas(image);
           const baseName = selectedFile.name.replace(/\.[^.]+$/, "").replace(/[^A-Za-z0-9_-]+/g, "_") || "sticker";
           let count = 0;
-          if (mode === "single") {
+          if (mode !== "split") {
             const output = addStickerBorder(source);
             if (!output) throw new Error("ไม่พบเนื้อหาสติ๊กเกอร์ในรูป");
-            const blob = await canvasToBlob(output);
-            addResult(blob, `${baseName}_sticker.png`);
+            if (mode === "telegram") {
+              const blob = await telegramBlob(output);
+              addResult(blob, `${baseName}_telegram.webp`);
+            } else {
+              const blob = await canvasToBlob(output);
+              addResult(blob, `${baseName}_sticker.png`);
+            }
             count = 1;
           } else {
             const match = /^(\d{1,2})x(\d{1,2})$/i.exec(grid);
