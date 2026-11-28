@@ -1,0 +1,719 @@
+<!doctype html>
+<html lang="th">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f5f7fb">
+    <title>Sticker Studio — ทำสติ๊กเกอร์ง่ายๆ</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --ink: #172033;
+        --muted: #748099;
+        --line: #e8ebf2;
+        --blue: #6258e8;
+        --blue-dark: #4f46d5;
+        --surface: #fff;
+        --canvas: #f5f7fb;
+        --green: #15976b;
+      }
+
+      * { box-sizing: border-box; }
+
+      body {
+        min-width: 320px;
+        min-height: 100vh;
+        margin: 0;
+        color: var(--ink);
+        background:
+          radial-gradient(ellipse at 12% 0%, #efedff 0, transparent 34rem),
+          var(--canvas);
+        font-family: Inter, "Noto Sans Thai", "Segoe UI", system-ui, sans-serif;
+      }
+
+      button, input { font: inherit; }
+      button { cursor: pointer; }
+
+      .shell { max-width: 1180px; margin: 0 auto; padding: 28px 28px 56px; }
+      .topbar { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+      .brand { display: flex; align-items: center; gap: 12px; font-size: 17px; font-weight: 750; letter-spacing: -.3px; }
+      .brand-mark {
+        display: grid;
+        width: 42px;
+        height: 42px;
+        place-items: center;
+        border-radius: 14px;
+        color: white;
+        background: linear-gradient(145deg, #8276ff, #584de0);
+        box-shadow: 0 8px 18px #6258e833;
+        font-size: 21px;
+      }
+      .status { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; }
+      .status::before { width: 8px; height: 8px; border-radius: 50%; background: #27b784; content: ""; }
+
+      .intro { max-width: 650px; margin: 48px auto 30px; text-align: center; }
+      .eyebrow { color: var(--blue); font-size: 12px; font-weight: 750; letter-spacing: 1.4px; text-transform: uppercase; }
+      h1 { margin: 10px 0 12px; font-size: clamp(30px, 5vw, 46px); letter-spacing: -1.5px; line-height: 1.2; }
+      .intro p { margin: 0; color: var(--muted); font-size: 16px; line-height: 1.8; }
+
+      .workspace { display: grid; grid-template-columns: minmax(0, 1fr) 340px; align-items: start; gap: 22px; }
+      .card { border: 1px solid #e8ebf2; border-radius: 20px; background: var(--surface); box-shadow: 0 12px 36px #26314d0a; }
+      .upload-card { padding: 22px; }
+      .section-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
+      .section-heading h2, .settings h2 { margin: 0; font-size: 16px; letter-spacing: -.2px; }
+      .section-heading p { margin: 5px 0 0; color: var(--muted); font-size: 13px; }
+      .file-types { padding: 6px 9px; border-radius: 8px; color: var(--muted); background: #f4f5f9; font-size: 11px; white-space: nowrap; }
+
+      .dropzone {
+        position: relative;
+        display: grid;
+        min-height: 300px;
+        place-items: center;
+        overflow: hidden;
+        border: 1.5px dashed #d5d9e7;
+        border-radius: 16px;
+        background: linear-gradient(145deg, #fafaff, #f8faff);
+        text-align: center;
+        transition: border-color .2s, background .2s;
+      }
+      .dropzone.dragging { border-color: var(--blue); background: #f0efff; }
+      .dropzone.has-file { min-height: 300px; }
+      .drop-content { padding: 28px 16px; }
+      .upload-icon { display: grid; width: 56px; height: 56px; place-items: center; margin: 0 auto 15px; border-radius: 18px; color: var(--blue); background: #eeedff; font-size: 25px; }
+      .drop-content strong { display: block; font-size: 15px; }
+      .drop-content p { margin: 7px 0 17px; color: var(--muted); font-size: 13px; }
+      .browse-button, .primary-button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        min-height: 44px;
+        padding: 0 17px;
+        border: 0;
+        border-radius: 11px;
+        color: white;
+        background: var(--blue);
+        font-size: 14px;
+        font-weight: 700;
+        transition: background .15s, transform .15s;
+      }
+      .browse-button:hover, .primary-button:hover:not(:disabled) { transform: translateY(-1px); background: var(--blue-dark); }
+      .browse-button:focus-visible, .primary-button:focus-visible, .remove-button:focus-visible, a:focus-visible { outline: 3px solid #a9a4ff; outline-offset: 3px; }
+      .file-input { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; clip-path: inset(50%); }
+      .preview { display: none; width: 100%; height: 100%; min-height: 300px; padding: 18px; place-items: center; }
+      .preview img { max-width: min(100%, 410px); max-height: 270px; object-fit: contain; border-radius: 10px; }
+      .file-chip { position: absolute; right: 12px; bottom: 12px; left: 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border: 1px solid #e9ebf2; border-radius: 11px; background: #ffffffed; text-align: left; }
+      .file-name { overflow: hidden; font-size: 12px; font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
+      .file-size { margin-top: 2px; color: var(--muted); font-size: 11px; }
+      .remove-button { flex: 0 0 auto; padding: 7px 9px; border: 0; border-radius: 8px; color: #656f84; background: #f1f2f6; font-size: 12px; }
+
+      .settings { padding: 22px; }
+      .settings h2 { margin-bottom: 18px; }
+      .setting-label { display: block; margin: 17px 0 9px; color: #384258; font-size: 13px; font-weight: 700; }
+      .mode-option { display: flex; gap: 11px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; cursor: pointer; }
+      .mode-option + .mode-option { margin-top: 9px; }
+      .mode-option:has(input:checked) { border-color: #b7b2ff; background: #f8f7ff; }
+      .mode-option input { margin: 3px 0 0; accent-color: var(--blue); }
+      .mode-copy strong { display: block; font-size: 13px; }
+      .mode-copy small { display: block; margin-top: 4px; color: var(--muted); font-size: 11px; line-height: 1.5; }
+      .grid-control { display: none; align-items: center; justify-content: space-between; gap: 12px; }
+      .grid-control.visible { display: flex; }
+      .grid-control span { color: var(--muted); font-size: 12px; }
+      .grid-control input { width: 82px; padding: 9px; border: 1px solid var(--line); border-radius: 9px; color: var(--ink); background: white; text-align: center; }
+      .primary-button { width: 100%; margin-top: 21px; }
+      .primary-button:disabled { cursor: not-allowed; opacity: .48; }
+      .hint { margin: 11px 0 0; color: var(--muted); font-size: 11px; line-height: 1.6; text-align: center; }
+
+      .message { display: none; margin-top: 15px; padding: 11px 13px; border-radius: 10px; font-size: 13px; line-height: 1.6; }
+      .message.visible { display: block; }
+      .message.error { color: #a33442; background: #fff0f1; }
+      .message.success { color: #127653; background: #eaf8f2; }
+      .message.loading { color: #4f46d5; background: #f0efff; }
+
+      .results { margin-top: 22px; padding: 22px; }
+      .results-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+      .results-top h2 { margin: 0; font-size: 16px; }
+      .count { color: var(--muted); font-size: 12px; }
+      .result-actions { display: flex; align-items: center; gap: 8px; }
+      .secondary-button { min-height: 36px; padding: 0 12px; border: 1px solid var(--line); border-radius: 9px; color: #4e576b; background: white; font-size: 12px; font-weight: 700; }
+      .secondary-button:hover:not(:disabled) { border-color: #c9cde0; background: #f8f9fc; }
+      .secondary-button:disabled { cursor: not-allowed; opacity: .45; }
+      .danger-button { color: #a33442; }
+      .empty { margin: 20px 0 4px; padding: 19px; border-radius: 12px; color: var(--muted); background: #f8f9fc; font-size: 13px; text-align: center; }
+      .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 12px; margin-top: 16px; }
+      .result-item { overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: #fafbfe; }
+      .result-item img { display: block; width: 100%; aspect-ratio: 1; object-fit: contain; background-color: white; background-image: linear-gradient(45deg, #f1f2f6 25%, transparent 25%), linear-gradient(-45deg, #f1f2f6 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #f1f2f6 75%), linear-gradient(-45deg, transparent 75%, #f1f2f6 75%); background-position: 0 0, 0 6px, 6px -6px, -6px 0; background-size: 12px 12px; }
+      .result-caption { padding: 9px; }
+      .result-caption a { display: block; overflow: hidden; color: var(--blue); font-size: 11px; font-weight: 700; text-decoration: none; text-overflow: ellipsis; white-space: nowrap; }
+      .result-caption small { display: block; margin-top: 3px; color: var(--muted); font-size: 10px; }
+      .footer { margin-top: 20px; color: #969eb0; font-size: 11px; text-align: center; }
+
+      @media (max-width: 780px) {
+        .shell { padding: 20px 16px 40px; }
+        .intro { margin: 38px auto 24px; }
+        .workspace { grid-template-columns: 1fr; }
+        .settings { order: -1; }
+        .dropzone, .dropzone.has-file, .preview { min-height: 260px; }
+        .preview img { max-height: 220px; }
+      }
+      @media (max-width: 420px) {
+        .upload-card, .settings, .results { padding: 16px; }
+        .file-types { display: none; }
+        .status { font-size: 11px; }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="shell">
+      <header class="topbar">
+        <div class="brand"><span class="brand-mark" aria-hidden="true">✦</span> Sticker Studio</div>
+        <div class="status">พร้อมใช้งาน</div>
+      </header>
+
+      <section class="intro">
+        <div class="eyebrow">Sticker maker</div>
+        <h1>เปลี่ยนรูปให้เป็นสติ๊กเกอร์</h1>
+        <p>อัปโหลดรูป แล้วให้เราช่วยตัดพื้นหลัง เติมขอบสติ๊กเกอร์ และจัดภาพให้พร้อมใช้งาน</p>
+      </section>
+
+      <section class="workspace" aria-label="เครื่องมือทำสติ๊กเกอร์">
+        <div class="card upload-card">
+          <div class="section-heading">
+            <div><h2>เลือกรูปภาพ</h2><p>ลากรูปมาวาง หรือเลือกจากอุปกรณ์ของคุณ</p></div>
+            <span class="file-types">PNG · JPG · WEBP</span>
+          </div>
+          <div class="dropzone" id="dropzone">
+            <div class="drop-content" id="dropContent">
+              <div class="upload-icon" aria-hidden="true">↑</div>
+              <strong>วางรูปภาพที่นี่</strong>
+              <p>หรือเลือกไฟล์ภาพจากอุปกรณ์</p>
+              <button class="browse-button" id="browseButton" type="button">เลือกไฟล์ภาพ</button>
+            </div>
+            <div class="preview" id="preview">
+              <img id="previewImage" alt="ตัวอย่างรูปภาพที่เลือก">
+              <div class="file-chip">
+                <div style="min-width:0"><div class="file-name" id="fileName"></div><div class="file-size" id="fileSize"></div></div>
+                <button class="remove-button" id="removeButton" type="button">เปลี่ยนรูป</button>
+              </div>
+            </div>
+            <input class="file-input" id="fileInput" type="file" accept="image/png,image/jpeg,image/webp">
+          </div>
+          <div class="message" id="message" role="status" aria-live="polite"></div>
+        </div>
+
+        <aside class="card settings">
+          <h2>ตั้งค่าการทำงาน</h2>
+          <span class="setting-label">รูปแบบผลลัพธ์</span>
+          <label class="mode-option">
+            <input type="radio" name="mode" value="single" checked>
+            <span class="mode-copy"><strong>ทำสติ๊กเกอร์เดี่ยว</strong><small>ตัดพื้นหลังและเพิ่มขอบให้รูป 1 ภาพ</small></span>
+          </label>
+          <label class="mode-option">
+            <input type="radio" name="mode" value="split">
+            <span class="mode-copy"><strong>แยกภาพเป็นช่อง</strong><small>แยกภาพชุดสติ๊กเกอร์ออกเป็นรูปย่อย</small></span>
+          </label>
+          <label class="grid-control" id="gridControl"><span>จำนวนคอลัมน์ × แถว</span><input id="gridInput" type="text" value="4x4" aria-label="จำนวนคอลัมน์และแถว เช่น 4x4"></label>
+          <button class="primary-button" id="processButton" type="button" disabled><span aria-hidden="true">✦</span> สร้างสติ๊กเกอร์</button>
+          <p class="hint">รูปจะถูกประมวลผลและบันทึกไว้ในแกลเลอรีด้านล่าง</p>
+        </aside>
+      </section>
+
+      <section class="card results" aria-labelledby="resultsTitle">
+        <div class="results-top">
+          <h2 id="resultsTitle">ผลงานของคุณ</h2>
+          <div class="result-actions">
+            <span class="count" id="resultCount">0 รูป</span>
+            <button class="secondary-button" id="downloadZipButton" type="button" disabled>ดาวน์โหลด ZIP</button>
+            <button class="secondary-button danger-button" id="clearButton" type="button" disabled>ล้างภาพ</button>
+          </div>
+        </div>
+        <div class="empty" id="emptyState">สติ๊กเกอร์ที่สร้างแล้วจะแสดงอยู่ตรงนี้</div>
+        <div class="gallery" id="gallery"></div>
+      </section>
+      <footer class="footer">Sticker Studio · ทำสติ๊กเกอร์ได้ง่ายๆ ในเบราว์เซอร์</footer>
+    </main>
+
+    <script>
+      const fileInput = document.getElementById("fileInput");
+      const dropzone = document.getElementById("dropzone");
+      const preview = document.getElementById("preview");
+      const previewImage = document.getElementById("previewImage");
+      const dropContent = document.getElementById("dropContent");
+      const processButton = document.getElementById("processButton");
+      const message = document.getElementById("message");
+      const gallery = document.getElementById("gallery");
+      const emptyState = document.getElementById("emptyState");
+      const resultCount = document.getElementById("resultCount");
+      const gridControl = document.getElementById("gridControl");
+      const downloadZipButton = document.getElementById("downloadZipButton");
+      const clearButton = document.getElementById("clearButton");
+      let selectedFile = null;
+      let previewUrl = null;
+      let results = [];
+
+      function showMessage(text, kind) {
+        message.textContent = text;
+        message.className = `message visible ${kind}`;
+      }
+
+      function clearMessage() {
+        message.textContent = "";
+        message.className = "message";
+      }
+
+      function setFile(file) {
+        if (!file) return;
+        if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) {
+          showMessage("รองรับไฟล์ PNG, JPG และ WEBP เท่านั้น", "error");
+          return;
+        }
+        if (file.size > 15 * 1024 * 1024) {
+          showMessage("ไฟล์มีขนาดใหญ่เกินไป กรุณาเลือกไฟล์ไม่เกิน 15 MB", "error");
+          return;
+        }
+        selectedFile = file;
+        if (previewUrl) URL.revokeObjectURL(previewUrl);
+        previewUrl = URL.createObjectURL(file);
+        previewImage.src = previewUrl;
+        document.getElementById("fileName").textContent = file.name;
+        document.getElementById("fileSize").textContent = `${(file.size / 1024 / 1024).toFixed(2)} MB`;
+        preview.style.display = "grid";
+        dropContent.style.display = "none";
+        dropzone.classList.add("has-file");
+        processButton.disabled = false;
+        clearMessage();
+      }
+
+      function clearFile() {
+        selectedFile = null;
+        fileInput.value = "";
+        if (previewUrl) URL.revokeObjectURL(previewUrl);
+        previewUrl = null;
+        previewImage.removeAttribute("src");
+        preview.style.display = "none";
+        dropContent.style.display = "";
+        dropzone.classList.remove("has-file");
+        processButton.disabled = true;
+        clearMessage();
+      }
+
+      function loadImage(file) {
+        return new Promise((resolve, reject) => {
+          const url = URL.createObjectURL(file);
+          const image = new Image();
+          image.onload = () => { URL.revokeObjectURL(url); resolve(image); };
+          image.onerror = () => { URL.revokeObjectURL(url); reject(new Error("อ่านไฟล์ภาพไม่สำเร็จ")); };
+          image.src = url;
+        });
+      }
+
+      function imageToCanvas(image) {
+        const canvas = document.createElement("canvas");
+        canvas.width = image.naturalWidth;
+        canvas.height = image.naturalHeight;
+        const context = canvas.getContext("2d", { willReadFrequently: true });
+        context.drawImage(image, 0, 0);
+        return canvas;
+      }
+
+      function median(values) {
+        values.sort((a, b) => a - b);
+        return values[Math.floor(values.length / 2)];
+      }
+
+      function removeBackground(canvas) {
+        const context = canvas.getContext("2d", { willReadFrequently: true });
+        const imageData = context.getImageData(0, 0, canvas.width, canvas.height);
+        const data = imageData.data;
+        const width = canvas.width;
+        const height = canvas.height;
+        const transparent = data.some((value, index) => index % 4 === 3 && value < 255);
+
+        if (transparent) {
+          for (let i = 0; i < data.length; i += 4) {
+            if (data[i] >= 248 && data[i + 1] >= 248 && data[i + 2] >= 248) data[i + 3] = 0;
+          }
+          context.putImageData(imageData, 0, 0);
+          return canvas;
+        }
+
+        const sampleWidth = Math.max(2, Math.min(width, height) >> 3);
+        const samples = [];
+        const addSample = (x, y) => {
+          const index = (y * width + x) * 4;
+          samples.push([data[index], data[index + 1], data[index + 2]]);
+        };
+        for (let y = 0; y < sampleWidth; y++) {
+          for (let x = 0; x < sampleWidth; x++) {
+            addSample(x, y); addSample(width - 1 - x, y);
+            addSample(x, height - 1 - y); addSample(width - 1 - x, height - 1 - y);
+          }
+        }
+        const background = [
+          median(samples.map(sample => sample[0])),
+          median(samples.map(sample => sample[1])),
+          median(samples.map(sample => sample[2]))
+        ];
+
+        const visited = new Uint8Array(width * height);
+        const queue = new Int32Array(width * height);
+        let head = 0;
+        let tail = 0;
+        const seed = (x, y) => {
+          const index = y * width + x;
+          if (visited[index]) return;
+          const pixel = index * 4;
+          const distance = Math.sqrt(
+            (data[pixel] - background[0]) ** 2 +
+            (data[pixel + 1] - background[1]) ** 2 +
+            (data[pixel + 2] - background[2]) ** 2
+          );
+          if (distance <= 38) {
+            visited[index] = 1;
+            queue[tail++] = index;
+          }
+        };
+        for (let x = 0; x < width; x++) { seed(x, 0); seed(x, height - 1); }
+        for (let y = 0; y < height; y++) { seed(0, y); seed(width - 1, y); }
+
+        while (head < tail) {
+          const index = queue[head++];
+          const pixel = index * 4;
+          data[pixel + 3] = 0;
+          const x = index % width;
+          const y = Math.floor(index / width);
+          if (x > 0) seed(x - 1, y);
+          if (x + 1 < width) seed(x + 1, y);
+          if (y > 0) seed(x, y - 1);
+          if (y + 1 < height) seed(x, y + 1);
+        }
+        context.putImageData(imageData, 0, 0);
+        return canvas;
+      }
+
+      function trimCanvas(canvas) {
+        const context = canvas.getContext("2d", { willReadFrequently: true });
+        const data = context.getImageData(0, 0, canvas.width, canvas.height).data;
+        let left = canvas.width, top = canvas.height, right = -1, bottom = -1;
+        for (let y = 0; y < canvas.height; y++) {
+          for (let x = 0; x < canvas.width; x++) {
+            if (data[(y * canvas.width + x) * 4 + 3] > 0) {
+              left = Math.min(left, x); top = Math.min(top, y);
+              right = Math.max(right, x); bottom = Math.max(bottom, y);
+            }
+          }
+        }
+        if (right < left) return null;
+        const output = document.createElement("canvas");
+        output.width = right - left + 1;
+        output.height = bottom - top + 1;
+        output.getContext("2d").drawImage(canvas, left, top, output.width, output.height, 0, 0, output.width, output.height);
+        return output;
+      }
+
+      function dilateMask(canvas, radius) {
+        const width = canvas.width;
+        const height = canvas.height;
+        const data = canvas.getContext("2d", { willReadFrequently: true }).getImageData(0, 0, width, height).data;
+        const source = new Uint8Array(width * height);
+        for (let i = 0; i < source.length; i++) source[i] = data[i * 4 + 3] > 0 ? 1 : 0;
+        const output = new Uint8Array(source.length);
+        for (let y = 0; y < height; y++) {
+          for (let x = 0; x < width; x++) {
+            let found = false;
+            for (let oy = -radius; oy <= radius && !found; oy++) {
+              for (let ox = -radius; ox <= radius; ox++) {
+                const sx = x + ox, sy = y + oy;
+                if (sx >= 0 && sx < width && sy >= 0 && sy < height && source[sy * width + sx]) {
+                  found = true;
+                  break;
+                }
+              }
+            }
+            if (found) output[y * width + x] = 1;
+          }
+        }
+        return output;
+      }
+
+      function fillTransparentHoles(canvas) {
+        const width = canvas.width;
+        const height = canvas.height;
+        const context = canvas.getContext("2d", { willReadFrequently: true });
+        const data = context.getImageData(0, 0, width, height).data;
+        const opaque = new Uint8Array(width * height);
+        for (let i = 0; i < opaque.length; i++) opaque[i] = data[i * 4 + 3] > 0 ? 1 : 0;
+        const outside = new Uint8Array(opaque.length);
+        const queue = new Int32Array(opaque.length);
+        let head = 0, tail = 0;
+        const seed = (x, y) => {
+          const index = y * width + x;
+          if (!opaque[index] && !outside[index]) { outside[index] = 1; queue[tail++] = index; }
+        };
+        for (let x = 0; x < width; x++) { seed(x, 0); seed(x, height - 1); }
+        for (let y = 0; y < height; y++) { seed(0, y); seed(width - 1, y); }
+        while (head < tail) {
+          const index = queue[head++];
+          const x = index % width, y = Math.floor(index / width);
+          if (x > 0) seed(x - 1, y); if (x + 1 < width) seed(x + 1, y);
+          if (y > 0) seed(x, y - 1); if (y + 1 < height) seed(x, y + 1);
+        }
+        for (let i = 0; i < opaque.length; i++) if (!outside[i]) opaque[i] = 1;
+        return opaque;
+      }
+
+      function addStickerBorder(canvas) {
+        const trimmed = trimCanvas(removeBackground(canvas));
+        if (!trimmed) return null;
+        const maxSize = 494;
+        const scale = Math.min(1, maxSize / Math.max(trimmed.width, trimmed.height));
+        const width = Math.max(1, Math.round(trimmed.width * scale));
+        const height = Math.max(1, Math.round(trimmed.height * scale));
+
+        const inner = document.createElement("canvas");
+        inner.width = width;
+        inner.height = height;
+        inner.getContext("2d").drawImage(trimmed, 0, 0, width, height);
+
+        const pad = 9;
+        const bordered = document.createElement("canvas");
+        bordered.width = width + pad * 2;
+        bordered.height = height + pad * 2;
+        bordered.getContext("2d").drawImage(inner, pad, pad);
+
+        const filled = fillTransparentHoles(bordered);
+        const whiteMask = dilateMask(bordered, 4);
+        const blackMask = dilateMask(bordered, 9);
+        const output = bordered.getContext("2d").getImageData(0, 0, bordered.width, bordered.height);
+        const pixels = output.data;
+        for (let i = 0; i < filled.length; i++) {
+          const offset = i * 4;
+          if (blackMask[i]) {
+            pixels[offset] = 0; pixels[offset + 1] = 0; pixels[offset + 2] = 0; pixels[offset + 3] = 255;
+          }
+          if (whiteMask[i]) {
+            pixels[offset] = 255; pixels[offset + 1] = 255; pixels[offset + 2] = 255; pixels[offset + 3] = 255;
+          }
+          if (filled[i] && !whiteMask[i]) {
+            pixels[offset + 3] = 0;
+          }
+        }
+        bordered.getContext("2d").putImageData(output, 0, 0);
+        bordered.getContext("2d").drawImage(inner, pad, pad);
+
+        const finalCanvas = document.createElement("canvas");
+        finalCanvas.width = 512;
+        finalCanvas.height = 512;
+        const context = finalCanvas.getContext("2d");
+        const trim = trimCanvas(bordered);
+        if (!trim) return null;
+        const finalScale = Math.min(494 / trim.width, 494 / trim.height);
+        const finalWidth = Math.round(trim.width * finalScale);
+        const finalHeight = Math.round(trim.height * finalScale);
+        context.drawImage(trim, (512 - finalWidth) / 2, (512 - finalHeight) / 2, finalWidth, finalHeight);
+        return finalCanvas;
+      }
+
+      function canvasToBlob(canvas) {
+        return new Promise((resolve, reject) => {
+          canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error("สร้างไฟล์ไม่สำเร็จ")), "image/png");
+        });
+      }
+
+      function addResult(blob, name) {
+        const url = URL.createObjectURL(blob);
+        results.push({ blob, name, url });
+        const card = document.createElement("article");
+        card.className = "result-item";
+        const image = document.createElement("img");
+        image.src = url;
+        image.alt = name;
+        image.loading = "lazy";
+        const caption = document.createElement("div");
+        caption.className = "result-caption";
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = name;
+        link.textContent = name;
+        const size = document.createElement("small");
+        size.textContent = `${(blob.size / 1024).toFixed(0)} KB`;
+        caption.append(link, size);
+        card.append(image, caption);
+        gallery.prepend(card);
+      }
+
+      function crc32(bytes) {
+        let crc = -1;
+        for (const byte of bytes) {
+          crc ^= byte;
+          for (let i = 0; i < 8; i++) crc = (crc >>> 1) ^ (0xedb88320 & -(crc & 1));
+        }
+        return (crc ^ -1) >>> 0;
+      }
+
+      async function createZip(entries) {
+        const encoder = new TextEncoder();
+        const parts = [];
+        const central = [];
+        let offset = 0;
+        for (const entry of entries) {
+          const name = encoder.encode(entry.name);
+          const data = new Uint8Array(await entry.blob.arrayBuffer());
+          const crc = crc32(data);
+          const local = new Uint8Array(30 + name.length);
+          const view = new DataView(local.buffer);
+          view.setUint32(0, 0x04034b50, true); view.setUint16(4, 20, true);
+          view.setUint16(6, 0, true); view.setUint16(8, 0, true);
+          view.setUint16(10, 0, true); view.setUint16(12, 0, true);
+          view.setUint32(14, crc, true); view.setUint32(18, data.length, true);
+          view.setUint32(22, data.length, true); view.setUint16(26, name.length, true);
+          view.setUint16(28, 0, true); local.set(name, 30);
+          parts.push(local, data);
+
+          const directory = new Uint8Array(46 + name.length);
+          const dv = new DataView(directory.buffer);
+          dv.setUint32(0, 0x02014b50, true); dv.setUint16(4, 20, true);
+          dv.setUint16(6, 20, true); dv.setUint16(8, 0, true); dv.setUint16(10, 0, true);
+          dv.setUint16(12, 0, true); dv.setUint16(14, 0, true);
+          dv.setUint32(16, crc, true); dv.setUint32(20, data.length, true);
+          dv.setUint32(24, data.length, true); dv.setUint16(28, name.length, true);
+          dv.setUint16(30, 0, true); dv.setUint16(32, 0, true); dv.setUint16(34, 0, true);
+          dv.setUint16(36, 0, true); dv.setUint32(38, 0, true); dv.setUint32(42, offset, true);
+          directory.set(name, 46); central.push(directory);
+          offset += local.length + data.length;
+        }
+        const centralData = new Uint8Array(central.reduce((sum, item) => sum + item.length, 0));
+        let centralOffset = 0;
+        for (const item of central) { centralData.set(item, centralOffset); centralOffset += item.length; }
+        const end = new Uint8Array(22);
+        const ev = new DataView(end.buffer);
+        ev.setUint32(0, 0x06054b50, true); ev.setUint16(4, 0, true); ev.setUint16(6, 0, true);
+        ev.setUint16(8, entries.length, true); ev.setUint16(10, entries.length, true);
+        ev.setUint32(12, centralData.length, true); ev.setUint32(16, offset, true); ev.setUint16(20, 0, true);
+        return new Blob([...parts, centralData, end], { type: "application/zip" });
+      }
+
+      document.getElementById("browseButton").addEventListener("click", () => fileInput.click());
+      document.getElementById("removeButton").addEventListener("click", clearFile);
+      fileInput.addEventListener("change", () => setFile(fileInput.files[0]));
+      document.querySelectorAll('input[name="mode"]').forEach(input => {
+        input.addEventListener("change", () => {
+          gridControl.classList.toggle("visible", document.querySelector('input[name="mode"]:checked').value === "split");
+        });
+      });
+
+      for (const eventName of ["dragenter", "dragover"]) {
+        dropzone.addEventListener(eventName, event => {
+          event.preventDefault();
+          dropzone.classList.add("dragging");
+        });
+      }
+      for (const eventName of ["dragleave", "drop"]) {
+        dropzone.addEventListener(eventName, event => {
+          event.preventDefault();
+          dropzone.classList.remove("dragging");
+        });
+      }
+      dropzone.addEventListener("drop", event => setFile(event.dataTransfer.files[0]));
+
+      downloadZipButton.addEventListener("click", async () => {
+        if (!results.length) return;
+        downloadZipButton.disabled = true;
+        try {
+          const zip = await createZip(results);
+          const url = URL.createObjectURL(zip);
+          const link = document.createElement("a");
+          link.href = url; link.download = "stickers.zip"; link.click();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+        } catch (error) {
+          showMessage(error.message || "สร้างไฟล์ ZIP ไม่สำเร็จ", "error");
+        } finally {
+          downloadZipButton.disabled = false;
+        }
+      });
+
+      clearButton.addEventListener("click", () => {
+        if (!window.confirm("ล้างสติ๊กเกอร์ทั้งหมดในผลงานหรือไม่?")) return;
+        results.forEach(item => URL.revokeObjectURL(item.url));
+        results = [];
+        gallery.replaceChildren();
+        resultCount.textContent = "0 รูป";
+        emptyState.style.display = "block";
+        downloadZipButton.disabled = true;
+        clearButton.disabled = true;
+        showMessage("ล้างภาพในผลงานเรียบร้อยแล้ว", "success");
+      });
+
+      processButton.addEventListener("click", async () => {
+        if (!selectedFile) return;
+        const mode = document.querySelector('input[name="mode"]:checked').value;
+        const grid = document.getElementById("gridInput").value.trim();
+        if (mode === "split" && !/^\d{1,2}x\d{1,2}$/i.test(grid)) {
+          showMessage("กรุณาระบุจำนวนช่องในรูปแบบ 4x4", "error");
+          return;
+        }
+        if (mode === "split") {
+          const match = /^(\d{1,2})x(\d{1,2})$/i.exec(grid);
+          const columns = Number(match[1]), rows = Number(match[2]);
+          if (columns < 1 || rows < 1 || columns * rows > 100) {
+            showMessage("แบ่งภาพได้สูงสุด 100 ช่อง และต้องมากกว่า 0", "error");
+            return;
+          }
+        }
+
+        processButton.disabled = true;
+        showMessage("กำลังสร้างสติ๊กเกอร์ในเบราว์เซอร์...", "loading");
+        try {
+          const image = await loadImage(selectedFile);
+          const source = imageToCanvas(image);
+          const baseName = selectedFile.name.replace(/\.[^.]+$/, "").replace(/[^A-Za-z0-9_-]+/g, "_") || "sticker";
+          let count = 0;
+          if (mode === "single") {
+            const output = addStickerBorder(source);
+            if (!output) throw new Error("ไม่พบเนื้อหาสติ๊กเกอร์ในรูป");
+            const blob = await canvasToBlob(output);
+            addResult(blob, `${baseName}_sticker.png`);
+            count = 1;
+          } else {
+            const match = /^(\d{1,2})x(\d{1,2})$/i.exec(grid);
+            const columns = Number(match[1]), rows = Number(match[2]);
+            const cellWidth = source.width / columns;
+            const cellHeight = source.height / rows;
+            for (let row = 0; row < rows; row++) {
+              for (let column = 0; column < columns; column++) {
+                const cell = document.createElement("canvas");
+                cell.width = Math.round((column + 1) * cellWidth) - Math.round(column * cellWidth);
+                cell.height = Math.round((row + 1) * cellHeight) - Math.round(row * cellHeight);
+                cell.getContext("2d").drawImage(
+                  source,
+                  Math.round(column * cellWidth),
+                  Math.round(row * cellHeight),
+                  cell.width,
+                  cell.height,
+                  0,
+                  0,
+                  cell.width,
+                  cell.height
+                );
+                const output = addStickerBorder(cell);
+                if (output) {
+                  const blob = await canvasToBlob(output);
+                  addResult(blob, `${String(++count).padStart(2, "0")}.png`);
+                }
+              }
+            }
+          }
+          resultCount.textContent = `${results.length} รูป`;
+          emptyState.style.display = "none";
+          downloadZipButton.disabled = results.length === 0;
+          clearButton.disabled = results.length === 0;
+          showMessage(`เสร็จแล้ว! สร้างสติ๊กเกอร์ ${count} รูป`, "success");
+        } catch (error) {
+          showMessage(error.message || "เกิดข้อผิดพลาด กรุณาลองใหม่", "error");
+        } finally {
+          processButton.disabled = !selectedFile;
+        }
+      });
+    </script>
+  </body>
+</html>
